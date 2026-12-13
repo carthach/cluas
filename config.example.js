@@ -4,4 +4,5 @@
 window.LUAS_CONFIG = {
   api: '/api',   // local: python3 server.py · hosted: 'https://luas-proxy.<you>.workers.dev/api'
   mapsKey: '',   // optional Google Maps JavaScript API key
+  arriveAt: 0,   // ring when a tram is DUE (0), or 1–2 minutes out
 };

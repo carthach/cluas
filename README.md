@@ -17,4 +17,6 @@ A live sonification of Dublin's Luas trams. Every arrival rings a soft FM bell i
 - **Locally:** `cp config.example.js config.js`, fill it in, run `python3 server.py`.
 - **GitHub Pages:** the workflow in `.github/workflows/pages.yml` generates it from the repository secrets `LUAS_API` and `MAPS_KEY`.
 
+`arriveAt` sets when a tram rings: `0` (default) when it shows DUE, or `1`/`2` minutes out. Override per visit with `?arriveAt=2`, or for the live site set the repository variable `ARRIVE_AT`.
+
 The Maps key is still visible to browsers on the live site (that's unavoidable for client-side Maps), so restrict it by HTTP referrer in Google Cloud Console.

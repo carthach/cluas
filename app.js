@@ -4,6 +4,12 @@
 const $ = (s) => document.querySelector(s);
 const CONFIG = window.LUAS_CONFIG || {};
 const API = (CONFIG.api || '/api').replace(/\/$/, '');
+// When a tram "arrives": 0 = when it shows DUE (default), 1 or 2 = that many minutes out.
+// Set via config.js `arriveAt`, or override with ?arriveAt=2 in the URL.
+const ARRIVE_AT = (() => {
+  const v = parseInt(new URLSearchParams(location.search).get('arriveAt') ?? CONFIG.arriveAt ?? 0, 10);
+  return Number.isNaN(v) ? 0 : Math.max(0, Math.min(2, v));
+})();
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[(Math.random() * arr.length) | 0];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -235,21 +241,36 @@ function parseForecast(text) {
 
 function onForecast(stop, dir, trams) {
   const key = stop.abv + '|' + dir;
-  const st = state.get(key) || { prev: null, timer: null };
+  const st = state.get(key) || { prev: null, timer: null, armedAt: 0 };
   const first = trams.length ? trams[0].mins : null;
   const dest = trams[0]?.dest;
+  const now = Date.now();
+
+  const A = ARRIVE_AT;
+  // Only a tram we've watched genuinely count down may "arrive". Parked trams at
+  // termini/depots overnight show static or flickering values (stuck at 1, or
+  // DUE ↔ no forecast) and must never ring.
+  if (first !== null && st.prev !== null && first > A && first < st.prev && st.prev <= 12) {
+    st.armedAt = now;                                                          // real countdown seen
+  }
+  if (st.armedAt && now - st.armedAt > 12 * 60000) st.armedAt = 0;              // stale — stopped counting
 
   let arrived = false;
-  if (first === 0 && st.prev !== 0) arrived = true;                             // just turned DUE
-  else if (st.prev !== null && st.prev <= 1 && first !== null && first > st.prev + 1) arrived = true; // slipped past between polls
-
-  if (first === 1 && !st.timer) {
-    // tram is a minute out — expect it before the next poll comes round
-    st.timer = setTimeout(() => { st.timer = null; arrive(stop, dir, dest); }, rand(30000, 60000));
-  } else if (first !== null && first > 1 && st.timer) {
-    clearTimeout(st.timer); st.timer = null;                                   // delayed
+  if (st.armedAt) {
+    if (first !== null && first <= A && (st.prev === null || st.prev > A)) arrived = true; // just crossed the threshold
+    else if (st.prev !== null && st.prev <= A + 1 && (first === null || first > st.prev + 1)) arrived = true; // slipped past between polls
   }
-  if (arrived) arrive(stop, dir, dest, rand(0, 3500));
+
+  if (st.armedAt && first === A + 1 && st.prev > A + 1 && !st.timer) {
+    // a minute short of the threshold — expect it to cross before the next poll comes round
+    st.timer = setTimeout(() => {
+      st.timer = null;
+      if (st.armedAt) { st.armedAt = 0; arrive(stop, dir, dest); }
+    }, rand(30000, 60000));
+  } else if (st.timer && (first === null || first > A + 1)) {
+    clearTimeout(st.timer); st.timer = null;                                   // delayed or vanished
+  }
+  if (arrived) { st.armedAt = 0; arrive(stop, dir, dest, rand(0, 3500)); }
 
   st.prev = first;
   state.set(key, st);

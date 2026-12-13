@@ -27,11 +27,12 @@ jobs:
         env:
           LUAS_API: ${{ secrets.LUAS_API }}
           MAPS_KEY: ${{ secrets.MAPS_KEY }}
+          ARRIVE_AT: ${{ vars.ARRIVE_AT }}
         run: |
           mkdir _site
           cp index.html app.js _site/
           node -e '
-            const cfg = { api: process.env.LUAS_API || "/api", mapsKey: process.env.MAPS_KEY || "" };
+            const cfg = { api: process.env.LUAS_API || "/api", mapsKey: process.env.MAPS_KEY || "", arriveAt: Number(process.env.ARRIVE_AT || 0) };
             require("fs").writeFileSync("_site/config.js", "window.LUAS_CONFIG = " + JSON.stringify(cfg) + ";\n");
           '
 
