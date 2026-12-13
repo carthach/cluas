@@ -5,11 +5,17 @@ const $ = (s) => document.querySelector(s);
 const CONFIG = window.LUAS_CONFIG || {};
 const API = (CONFIG.api || '/api').replace(/\/$/, '');
 // When a tram "arrives": 0 = when it shows DUE (default), 1 or 2 = that many minutes out.
-// Set via config.js `arriveAt`, or override with ?arriveAt=2 in the URL.
-const ARRIVE_AT = (() => {
-  const v = parseInt(new URLSearchParams(location.search).get('arriveAt') ?? CONFIG.arriveAt ?? 0, 10);
-  return Number.isNaN(v) ? 0 : Math.max(0, Math.min(2, v));
-})();
+// Precedence: ?arriveAt= in the URL, then the on-screen choice (saved), then config.js.
+const clampArrive = (v) => { v = parseInt(v, 10); return Number.isNaN(v) ? 0 : Math.max(0, Math.min(2, v)); };
+let ARRIVE_AT = clampArrive(
+  new URLSearchParams(location.search).get('arriveAt') ?? localStorage.getItem('arriveAt') ?? CONFIG.arriveAt ?? 0);
+function setArriveAt(v) {
+  ARRIVE_AT = clampArrive(v);
+  localStorage.setItem('arriveAt', ARRIVE_AT);
+  const u = new URL(location.href);                 // keep a shared URL in sync with the choice
+  if (u.searchParams.has('arriveAt')) { u.searchParams.set('arriveAt', ARRIVE_AT); history.replaceState(null, '', u); }
+  document.querySelectorAll('#arrive button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.v === ARRIVE_AT));
+}
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[(Math.random() * arr.length) | 0];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -571,6 +577,8 @@ async function main() {
     pollLoop();
   };
   $('#vol').oninput = (e) => engine.setVolume(+e.target.value);
+  setArriveAt(ARRIVE_AT);
+  $('#arrive').onclick = (e) => { const b = e.target.closest('button'); if (b) setArriveAt(b.dataset.v); };
   $('#mute').onclick = async () => {
     if (!engine.ctx) return;
     running = !running;

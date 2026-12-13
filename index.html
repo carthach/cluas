@@ -41,6 +41,10 @@
   .controls button { background: none; border: 1px solid #2a3140; color: var(--ink); border-radius: 999px;
     padding: 6px 14px; font: inherit; cursor: pointer; }
   .controls button:hover { border-color: #4a5468; }
+  .seg { display: inline-flex; border: 1px solid #2a3140; border-radius: 999px; overflow: hidden; margin-left: 6px; vertical-align: middle; }
+  .controls .seg button { border: 0; border-radius: 0; padding: 6px 11px; color: var(--dim); }
+  .controls .seg button + button { border-left: 1px solid #2a3140; }
+  .controls .seg button[aria-pressed="true"] { color: var(--ink); background: #1a2130; }
 
   #start { position: fixed; inset: 0; display: grid; place-items: center; z-index: 10;
     background: rgba(5,7,10,.72); backdrop-filter: blur(6px); transition: opacity 1.2s; }
@@ -76,6 +80,9 @@
 <div class="controls">
   <button id="mute">pause</button>
   <label>volume <input id="vol" type="range" min="0" max="1" step="0.01" value="0.75"></label>
+  <span role="group" aria-label="Ring when a tram is">ring at<span class="seg" id="arrive">
+    <button data-v="0" title="Ring when the tram shows DUE">due</button><button data-v="1" title="Ring when the tram is 1 minute out">1 min</button><button data-v="2" title="Ring when the tram is 2 minutes out">2 min</button>
+  </span></span>
 </div>
 
 <div id="start">
